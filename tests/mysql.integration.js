@@ -10,7 +10,7 @@ test('transactional split, replay, state transitions, refunds, reconciliation an
  const results=await Promise.all([repo.event(e),repo.event(e)]);assert.deepEqual(results.map(r=>r.status).sort(),['applied','replay']);
  await assert.rejects(repo.event({...e,kind:'failed'}),Conflict);
  assert.equal((await repo.event({...e,id:randomUUID(),kind:'pending'})).status,'ignored');
- const refKey=randomUUID(),refund=await repo.refund(o.id,113,refKey);assert.equal((await repo.refund(o.id,113,refKey)).id,refund.id);await assert.rejects(repo.refund(o.id,114,refKey),Conflict);
+ const refKey=randomUUID();const concurrent=await Promise.all([repo.refund(o.id,113,refKey),repo.refund(o.id,113,refKey)]);assert.equal(concurrent[0].id,concurrent[1].id);assert.equal(concurrent.filter(r=>r.replay).length,1);await assert.rejects(repo.refund(o.id,114,refKey),Conflict);
  const partial=await repo.order(o.id);assert.equal(partial.refunded,113);assert.equal(partial.state,'partially_refunded');
  await assert.rejects(repo.refund(o.id,o.gross,randomUUID()),Conflict);
  assert.ok((await repo.dashboard()).reconciliation.ok);assert.ok((await repo.report('seller-a')).every(r=>r.seller_id==='seller-a'));

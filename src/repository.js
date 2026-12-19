@@ -21,14 +21,14 @@ export class Repository{
    for(const item of ordered){
     const [[p]]=await c.execute('SELECT p.*,s.bps FROM products p JOIN sellers s ON s.id=p.seller_id WHERE p.id=? FOR SHARE',[item.id]);if(!p)throw new Missing('product');
     const allocated=split(p.price,item.qty,p.bps);total=int(total+allocated.gross,1);
-    await c.execute('INSERT INTO lines(order_id,seller_id,product_id,name,qty,unit_price,bps,gross,commission,seller_net) VALUES(?,?,?,?,?,?,?,?,?,?)',[id,p.seller_id,p.id,p.name,item.qty,p.price,p.bps,allocated.gross,allocated.commission,allocated.seller_net]);
+    await c.execute('INSERT INTO order_lines(order_id,seller_id,product_id,name,qty,unit_price,bps,gross,commission,seller_net) VALUES(?,?,?,?,?,?,?,?,?,?)',[id,p.seller_id,p.id,p.name,item.qty,p.price,p.bps,allocated.gross,allocated.commission,allocated.seller_net]);
    }
    const payment=randomUUID(),ref=this.provider.create(payment);
    await c.execute('UPDATE orders SET gross=? WHERE id=?',[total,id]);await c.execute("INSERT INTO payments VALUES(?,?,?,'pending',0)",[payment,id,ref.reference]);await this.audit(c,'checkout',id);
    return {id,replay:false};
   });
  }
- async order(id){const [[o]]=await this.pool.execute('SELECT o.id,o.state,o.gross,o.refunded,o.created_at,p.provider_reference FROM orders o JOIN payments p ON p.order_id=o.id WHERE o.id=?',[id]);if(!o)throw new Missing();const [lines]=await this.pool.execute('SELECT * FROM lines WHERE order_id=? ORDER BY id',[id]);return {...o,lines};}
+ async order(id){const [[o]]=await this.pool.execute('SELECT o.id,o.state,o.gross,o.refunded,o.created_at,p.provider_reference FROM orders o JOIN payments p ON p.order_id=o.id WHERE o.id=?',[id]);if(!o)throw new Missing();const [lines]=await this.pool.execute('SELECT * FROM order_lines WHERE order_id=? ORDER BY id',[id]);return {...o,lines};}
  async mutate(id,fn){return this.tx(async c=>{const [[o]]=await c.execute('SELECT * FROM orders WHERE id=? FOR UPDATE',[id]);if(!o)throw new Missing();return fn(c,o);});}
  async ledger(c,line,order,kind,ref,delta=1){
   await c.execute('INSERT INTO ledger(order_id,seller_id,kind,gross_delta,commission_delta,seller_delta,reference,created_at) VALUES(?,?,?,?,?,?,?,UTC_TIMESTAMP(3))',[order,line.seller_id,kind,line.gross*delta,line.commission*delta,line.seller_net*delta,ref]);
@@ -40,7 +40,7 @@ export class Repository{
    if(!i.affectedRows){const [[old]]=await c.execute('SELECT hash FROM events WHERE id=? FOR UPDATE',[e.id]);if(old.hash!==digest)throw new Conflict('event conflict');return {status:'replay'};}
    if(o.state!=='pending'||e.kind==='pending'){await this.audit(c,'event_ignored',e.id);return {status:'ignored'};}
    await c.execute('UPDATE orders SET state=? WHERE id=?',[e.kind,o.id]);await c.execute('UPDATE payments SET state=?,captured=? WHERE id=?',[e.kind,e.kind==='approved'?o.gross:0,p.id]);
-   if(e.kind==='approved'){const [lines]=await c.execute('SELECT * FROM lines WHERE order_id=?',[o.id]);for(const l of lines)await this.ledger(c,l,o.id,'capture',e.id);}
+   if(e.kind==='approved'){const [lines]=await c.execute('SELECT * FROM order_lines WHERE order_id=?',[o.id]);for(const l of lines)await this.ledger(c,l,o.id,'capture',e.id);}
    await this.audit(c,'payment_'+e.kind,e.id);return {status:'applied'};
   });
  }
@@ -48,9 +48,9 @@ export class Repository{
  async refund(id,amount,idem){return this.mutate(id,async(c,o)=>{
   const digest=hash(amount);const [[old]]=await c.execute('SELECT * FROM refunds WHERE order_id=? AND idem=?',[id,idem]);if(old){if(old.hash!==digest)throw new Conflict('refund conflict');return {id:old.id,replay:true};}
   if(!['approved','partially_refunded'].includes(o.state)||amount>o.gross-o.refunded)throw new Conflict('refund unavailable');
-  const [lines]=await c.execute('SELECT * FROM lines WHERE order_id=? ORDER BY id',[id]);
+  const [lines]=await c.execute('SELECT * FROM order_lines WHERE order_id=? ORDER BY id',[id]);
   const allocation=allocateRefund(lines,amount);const refundId=randomUUID();await c.execute('INSERT INTO refunds VALUES(?,?,?,?,?)',[refundId,id,idem,digest,amount]);
-  for(const a of allocation){await c.execute('UPDATE lines SET refunded=refunded+?,refunded_commission=refunded_commission+?,refunded_net=refunded_net+? WHERE id=?',[a.gross,a.commission,a.seller_net,a.id]);await this.ledger(c,a,id,'refund',refundId,-1);}
+  for(const a of allocation){await c.execute('UPDATE order_lines SET refunded=refunded+?,refunded_commission=refunded_commission+?,refunded_net=refunded_net+? WHERE id=?',[a.gross,a.commission,a.seller_net,a.id]);await this.ledger(c,a,id,'refund',refundId,-1);}
   const refunded=o.refunded+amount,state=refunded===o.gross?'refunded':'partially_refunded';
   await c.execute('UPDATE orders SET refunded=?,state=? WHERE id=?',[refunded,state,id]);await c.execute('UPDATE payments SET state=? WHERE order_id=?',[state,id]);await this.audit(c,'refund',refundId);return {id:refundId,replay:false,state};
  });}
