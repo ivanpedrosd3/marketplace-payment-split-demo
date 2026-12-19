@@ -1,5 +1,5 @@
 # Marketplace com divisão de pagamentos
-**Candidato em desenvolvimento · modo MOCK · sem transações reais.**
+**Versão validada v0.1.0 · modo MOCK · sem transações reais.**
 
 Marketplace fictício de produtos digitais: carrinho multivendedor, comissões, pagamento simulado, webhooks assinados, estornos parciais/totais, ledger e conciliação. Painel administrativo e relatórios separados para os dois vendedores do seed.
 
@@ -16,3 +16,5 @@ Acesse http://127.0.0.1:3006. Selecione administrador/vendedor e use o token cor
 `npm run lint && npm run typecheck && npm run build && npm test`. Em projeto Docker descartável e isolado, execute `./scripts/validate.sh`. O modo MOCK não é integração real com gateway. Novos sellers participam do catálogo mas somente os dois do seed têm token de acesso; provisionamento de conta de produção está fora do escopo. Não exponha a API publicamente. Código MIT.
 
 [Especificação](docs/SPEC.md) · [API](docs/API.md) · [Segurança](docs/THREAT_MODEL.md) · [Verificação](docs/VERIFICATION.md) · [English](README.md).
+
+![Painel validado](docs/screenshots/dashboard.png)

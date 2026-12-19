@@ -1,5 +1,5 @@
 # Marketplace Payment Split Demo
-**Development candidate · MOCK only · no real transactions.**
+**Validated v0.1.0 · MOCK only · no real transactions.**
 
 A fictional digital marketplace handles multi-seller checkout, fixed commission snapshots, simulated payment events, partial/full refunds, ledger movements and reconciliation. The admin can create sellers/products, approve/fail/cancel mock orders and inspect their split. The two seeded seller accounts show independent seller-scoped reports. No card, bank, CPF or real payment data.
 
@@ -28,4 +28,6 @@ Cent-based integer arithmetic with BigInt for multiplication, floor basis-point 
 ## Validate
 `npm run lint && npm run typecheck && npm run build && npm test`. On isolated disposable stack run `./scripts/validate.sh` (clean install, audit, Docker MySQL, concurrency and state tests, smoke, restart and browser). Stop with `docker compose down`; deleting demo data via `docker compose down -v` is irreversible and only for its own disposable stack.
 
-[Specification](docs/SPEC.md) · [API](docs/API.md) · [Security](docs/THREAT_MODEL.md) · [Verification](docs/VERIFICATION.md) · [Português](README.pt-BR.md). Original MIT source. Screenshot added after real browser validation.
+[Specification](docs/SPEC.md) · [API](docs/API.md) · [Security](docs/THREAT_MODEL.md) · [Verification](docs/VERIFICATION.md) · [Português](README.pt-BR.md). Original MIT source. See the verified dashboard below.
+
+![Verified marketplace dashboard](docs/screenshots/dashboard.png)

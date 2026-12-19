@@ -1,7 +1,8 @@
 # Acceptance status — 19 Dec 2026
-Candidate. Local npm installation/audit zero vulnerabilities; ESLint, TS typecheck, Vite build and 5 Node unit/HTTP tests passed. Docker socket inaccessible on Codex Mac (prior audit). Actual MySQL concurrency, payment/ledger/partial refund, persistent restart and Playwright admin/seller flows prepared for CI; results pending. No real payment.
-- B1 checkout and cents: local domain pass; real SQL pending.
-- B2–B5 HTTP role and signed webhook tests pass, SQL transaction/reconciliation pending.
-- B6 dashboard actual browser and screenshot pending.
-- B7 clean npm ci, CI runtime pending.
-- B8 docs EN/PT, MIT, final screenshot/security release gate pending.
+
+All B1–B8 accepted on source commit b374f61, [CI run 50488663033](https://github.com/ivanpedrosd3/marketplace-payment-split-demo/actions/runs/50488663033).
+- B1 checkout, integer cents and commission snapshots: unit and MySQL integration passed.
+- B2–B5 signed events, replay, concurrent idempotency, cancellation, partial/full refund, seller isolation and ledger reconciliation: actual MySQL integration passed.
+- B6 Playwright admin checkout/refund, seller isolation and mobile reflow passed; real screenshot visually reviewed.
+- B7 clean npm ci, zero npm audit vulnerabilities, lint, typecheck, build, 5 Node tests, Docker smoke and database restart passed.
+- B8 bilingual docs, original MIT code, screenshot and release. No real gateway, no real money; local Docker socket was unavailable, integration executed in GitHub Actions.
