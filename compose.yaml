@@ -1,0 +1,41 @@
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: marketplace_demo
+      MYSQL_USER: demo
+      MYSQL_PASSWORD: ${DB_PASSWORD:?run setup}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?run setup}
+    volumes: [market-data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD","mysqladmin","ping","-h","127.0.0.1","--silent"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+  init:
+    build: .
+    environment: &db
+      DB_HOST: db
+      DB_PASSWORD: ${DB_PASSWORD}
+    command: ["sh","-c","node scripts/migrate.js && node scripts/seed.js"]
+    depends_on:
+      db: {condition: service_healthy}
+  api:
+    build: .
+    environment:
+      <<: *db
+      HOST: 0.0.0.0
+      ADMIN_TOKEN: ${ADMIN_TOKEN}
+      SELLER_A_TOKEN: ${SELLER_A_TOKEN}
+      SELLER_B_TOKEN: ${SELLER_B_TOKEN}
+      PROVIDER_SECRET: ${PROVIDER_SECRET}
+    ports: ["127.0.0.1:${HOST_PORT:-3006}:3000"]
+    depends_on:
+      init: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+volumes:
+  market-data:
