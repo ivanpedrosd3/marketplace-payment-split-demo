@@ -1,5 +1,5 @@
 export default [{
-  ignores: ['node_modules/**','coverage/**'],
+  ignores: ['node_modules/**','coverage/**','dist/**','artifacts/**','.npm-cache/**','.local/**'],
 }, {
   files: ['**/*.js'],
   languageOptions: {
